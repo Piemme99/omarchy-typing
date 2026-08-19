@@ -295,19 +295,30 @@ Item {
           root.rev++
         }
 
-        Repeater {
-          model: 3
-          Text {
-            required property int index
-            y: index * root.lineAdvance
-            anchors.horizontalCenter: parent.horizontalCenter
-            textFormat: Text.RichText
-            font.family: Style.font.family
-            font.pixelSize: root.textSize
-            opacity: index === 0 ? 0.55 : 1
-            text: {
-              root.rev
-              return root.lineHtml(root.currentLine - 1 + index)
+        Item {
+          id: linesBlock
+          width: parent.width
+          height: parent.height
+          // At session start the previous-line row is empty, which leaves the
+          // two visible lines bottom-heavy; shift up half a row to keep the
+          // block optically centered until real scrolling starts.
+          y: root.currentLine === 0 ? -root.lineAdvance / 2 : 0
+          Behavior on y { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+          Repeater {
+            model: 3
+            Text {
+              required property int index
+              y: index * root.lineAdvance
+              anchors.horizontalCenter: parent.horizontalCenter
+              textFormat: Text.RichText
+              font.family: Style.font.family
+              font.pixelSize: root.textSize
+              opacity: index === 0 ? 0.55 : 1
+              text: {
+                root.rev
+                return root.lineHtml(root.currentLine - 1 + index)
+              }
             }
           }
         }
