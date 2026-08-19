@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "pmg.typing",
+  "name": "Typing",
+  "version": "1.0.0",
+  "author": "Pierre-Malo Gaudichau",
+  "description": "Zen typing practice overlay, monkeytype style",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Typing.qml"
+  }
+}
