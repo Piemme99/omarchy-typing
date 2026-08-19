@@ -33,7 +33,18 @@ o.bind("SUPER + SHIFT + T", "Typing practice",
 | Esc            | close                                         |
 
 Colors and font come from the shell's theme singletons, so the overlay
-always matches the active Omarchy theme.
+always matches the active Omarchy theme. The card opens centered on the
+monitor Hyprland has focused at summon time.
+
+## Development note
+
+The shell's hot reload updates the plugin registry on save, but does
+**not** remount the already-mounted `keepLoaded` overlay instance — it
+keeps running the old code. After editing `Typing.qml`, apply with:
+
+```bash
+omarchy restart shell
+```
 
 ## Word list
 

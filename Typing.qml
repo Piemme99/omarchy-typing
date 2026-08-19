@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import QtQuick
 import qs.Commons
 
@@ -34,12 +35,27 @@ Item {
 
   readonly property int textSize: Math.round(Style.font.display * 1.25)
   readonly property real lineAdvance: metrics.height * 1.7
+  readonly property int cardPadding: Style.space(48)
+
+  // The output the card should appear on: whatever Hyprland has focused at
+  // summon time. Null falls back to Quickshell's default screen.
+  property var targetScreen: null
+
+  function focusedScreen() {
+    var monitor = Hyprland.focusedMonitor
+    var name = monitor ? String(monitor.name || "") : ""
+    var screens = Quickshell.screens
+    for (var i = 0; i < screens.length; i++)
+      if (String(screens[i].name) === name) return screens[i]
+    return screens.length > 0 ? screens[0] : null
+  }
 
   function open(payloadJson) {
     var payload = {}
     try { payload = JSON.parse(payloadJson || "{}") || {} } catch (e) {}
     var size = Number(payload.poolSize)
     root.poolSize = (isFinite(size) && size >= 10) ? Math.round(size) : 1000
+    root.targetScreen = root.focusedScreen()
     root.resetSession()
     root.opened = true
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
@@ -172,7 +188,7 @@ Item {
     var bad = String(Color.urgent)
     var dim = String(Color.muted)
     var caretBg = String(Color.accent)
-    var caretFg = String(Color.background)
+    var caretFg = String(Color.menu.background)
     var parts = []
     for (var i = start; i < end; i++) {
       parts.push(root.wordHtml(i, fg, bad, dim, caretBg, caretFg))
@@ -201,12 +217,23 @@ Item {
   PanelWindow {
     id: panel
     visible: root.opened
+    screen: root.targetScreen
     anchors { top: true; bottom: true; left: true; right: true }
-    color: Color.background
+    color: "transparent"
     WlrLayershell.namespace: "omarchy-typing"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     exclusionMode: ExclusionMode.Ignore
+
+    Rectangle {
+      anchors.fill: parent
+      color: Color.menu.scrim
+    }
+
+    MouseArea {
+      anchors.fill: parent
+      onClicked: root.dismiss()
+    }
 
     Item {
       id: keyCatcher
@@ -244,30 +271,44 @@ Item {
       }
     }
 
-    Item {
-      id: textArea
+    Rectangle {
+      id: card
       anchors.centerIn: parent
-      width: Math.min(panel.width * 0.72, metrics.advanceWidth("x") * 64)
-      height: root.lineAdvance * 2 + metrics.height
-      onWidthChanged: {
-        root.relayout()
-        root.ensureLines()
-        root.rev++
-      }
+      width: Math.min(panel.width - Style.gapsOut * 2,
+                      metrics.advanceWidth("x") * 64 + root.cardPadding * 2)
+      height: root.lineAdvance * 2 + metrics.height + root.cardPadding * 2
+      radius: Style.cornerRadius
+      color: Color.menu.background
+      border.width: Math.max(2, Style.space(2))
+      border.color: Color.accent
 
-      Repeater {
-        model: 3
-        Text {
-          required property int index
-          y: index * root.lineAdvance
-          anchors.horizontalCenter: parent.horizontalCenter
-          textFormat: Text.RichText
-          font.family: Style.font.family
-          font.pixelSize: root.textSize
-          opacity: index === 0 ? 0.55 : 1
-          text: {
-            root.rev
-            return root.lineHtml(root.currentLine - 1 + index)
+      // Swallow clicks so only the scrim dismisses.
+      MouseArea { anchors.fill: parent; onClicked: {} }
+
+      Item {
+        id: textArea
+        anchors.fill: parent
+        anchors.margins: root.cardPadding
+        onWidthChanged: {
+          root.relayout()
+          root.ensureLines()
+          root.rev++
+        }
+
+        Repeater {
+          model: 3
+          Text {
+            required property int index
+            y: index * root.lineAdvance
+            anchors.horizontalCenter: parent.horizontalCenter
+            textFormat: Text.RichText
+            font.family: Style.font.family
+            font.pixelSize: root.textSize
+            opacity: index === 0 ? 0.55 : 1
+            text: {
+              root.rev
+              return root.lineHtml(root.currentLine - 1 + index)
+            }
           }
         }
       }
