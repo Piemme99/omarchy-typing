@@ -1,25 +1,46 @@
-# pmg.typing
+# Typing — zen typing practice for Omarchy
 
-Zen typing practice overlay for the [Omarchy](https://omarchy.org) shell,
+A typing practice overlay for the [Omarchy](https://omarchy.org) shell,
 in the spirit of monkeytype's stripped-down look: an endless stream of
-random words on a bare theme-colored background. No timer, no WPM, no
+random words on a centered, theme-colored card. No timer, no WPM, no
 stats — Esc and it's gone.
 
-## Usage
+![Preview](preview.png)
+
+Colors and font come from the shell's theme singletons, so the overlay
+always matches your active Omarchy theme — including live theme
+switches. The card opens on the monitor Hyprland has focused at summon
+time.
+
+## Install
 
 ```bash
-omarchy-shell shell toggle pmg.typing '{"poolSize": 1000}'
+omarchy plugin add https://github.com/Piemme99/omarchy-typing.git --enable
+```
+
+Then bind it to a key in `~/.config/hypr/bindings.lua`:
+
+```lua
+o.bind("SUPER + SHIFT + T", "Typing practice",
+  [[omarchy-shell shell toggle io.github.piemme99.typing '{"poolSize": 1000}']])
+```
+
+Or summon it manually:
+
+```bash
+omarchy-shell shell toggle io.github.piemme99.typing '{"poolSize": 1000}'
 ```
 
 `poolSize` picks the top-N most frequent words from the embedded English
 list (max 9944). Omit the payload for the default of 1000.
 
-Suggested Hyprland binding (`~/.config/hypr/bindings.lua`):
+## Remove
 
-```lua
-o.bind("SUPER + SHIFT + T", "Typing practice",
-  [[omarchy-shell shell toggle pmg.typing '{"poolSize": 1000}']])
+```bash
+omarchy plugin remove io.github.piemme99.typing
 ```
+
+Then delete the Hyprland binding if you added one.
 
 ## Keys
 
@@ -32,9 +53,15 @@ o.bind("SUPER + SHIFT + T", "Typing practice",
 | Tab            | restart with a fresh stream                   |
 | Esc            | close                                         |
 
-Colors and font come from the shell's theme singletons, so the overlay
-always matches the active Omarchy theme. The card opens centered on the
-monitor Hyprland has focused at summon time.
+## License and dependencies
+
+GPL-3.0 (see [LICENSE](LICENSE)).
+
+The plugin has no runtime dependencies beyond the Omarchy shell itself.
+`words.json` is derived from monkeytype's `english_10k` word list
+([monkeytypegame/monkeytype](https://github.com/monkeytypegame/monkeytype),
+GPL-3.0): lowercased, deduplicated, restricted to ASCII letters,
+frequency order preserved.
 
 ## Development note
 
@@ -45,9 +72,3 @@ keeps running the old code. After editing `Typing.qml`, apply with:
 ```bash
 omarchy restart shell
 ```
-
-## Word list
-
-`words.json` is derived from monkeytype's `english_10k` list
-(https://github.com/monkeytypegame/monkeytype, GPL-3.0), lowercased,
-deduplicated, restricted to ASCII letters, frequency order preserved.

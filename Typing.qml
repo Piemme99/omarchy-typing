@@ -68,7 +68,7 @@ Item {
   function dismiss() {
     root.opened = false
     if (root.shell && typeof root.shell.hide === "function")
-      root.shell.hide((root.manifest && root.manifest.id) || "pmg.typing")
+      root.shell.hide((root.manifest && root.manifest.id) || "io.github.piemme99.typing")
   }
 
   function toggle() {
@@ -201,7 +201,7 @@ Item {
   }
 
   FileView {
-    path: Quickshell.env("HOME") + "/.config/omarchy/plugins/pmg.typing/words.json"
+    path: Qt.resolvedUrl("words.json").toString().replace("file://", "")
     onLoaded: {
       try { root.fullPool = JSON.parse(text()) } catch (e) { root.fullPool = [] }
       if (root.opened) root.resetSession()

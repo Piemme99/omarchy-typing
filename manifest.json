@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "pmg.typing",
+  "id": "io.github.piemme99.typing",
   "name": "Typing",
   "version": "1.0.0",
-  "author": "Pierre-Malo Gaudichau",
+  "author": "Piemme99 (Pierre-Malo Gaudichau)",
   "description": "Zen typing practice overlay, monkeytype style",
   "kinds": [
     "overlay"
