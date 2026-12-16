@@ -1,7 +1,5 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
-import Quickshell.Hyprland
 import QtQuick
 import qs.Commons
 
@@ -35,40 +33,33 @@ Item {
 
   readonly property int textSize: Math.round(Style.font.display * 1.25)
   readonly property real lineAdvance: metrics.height * 1.7
-  readonly property int cardPadding: Style.space(48)
+  readonly property int windowPadding: Style.space(48)
+  readonly property string pluginId: (root.manifest && root.manifest.id) || "io.github.piemme99.typing"
 
-  // The output the card should appear on: whatever Hyprland has focused at
-  // summon time. Null falls back to Quickshell's default screen.
-  property var targetScreen: null
-
-  function focusedScreen() {
-    var monitor = Hyprland.focusedMonitor
-    var name = monitor ? String(monitor.name || "") : ""
-    var screens = Quickshell.screens
-    for (var i = 0; i < screens.length; i++)
-      if (String(screens[i].name) === name) return screens[i]
-    return screens.length > 0 ? screens[0] : null
-  }
+  // A host-initiated hide must not report back to the host, which already knows.
+  property bool closingFromHost: false
 
   function open(payloadJson) {
     var payload = {}
     try { payload = JSON.parse(payloadJson || "{}") || {} } catch (e) {}
     var size = Number(payload.poolSize)
     root.poolSize = (isFinite(size) && size >= 10) ? Math.round(size) : 1000
-    root.targetScreen = root.focusedScreen()
     root.resetSession()
     root.opened = true
+    window.visible = true
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
 
   function close() {
+    root.closingFromHost = true
     root.opened = false
+    window.visible = false
+    root.closingFromHost = false
   }
 
   function dismiss() {
-    root.opened = false
-    if (root.shell && typeof root.shell.hide === "function")
-      root.shell.hide((root.manifest && root.manifest.id) || "io.github.piemme99.typing")
+    if (root.shell && typeof root.shell.hide === "function") root.shell.hide(root.pluginId)
+    else root.close()
   }
 
   function toggle() {
@@ -214,25 +205,20 @@ Item {
     font.pixelSize: root.textSize
   }
 
-  PanelWindow {
-    id: panel
-    visible: root.opened
-    screen: root.targetScreen
-    anchors { top: true; bottom: true; left: true; right: true }
-    color: "transparent"
-    WlrLayershell.namespace: "omarchy-typing"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    exclusionMode: ExclusionMode.Ignore
+  FloatingWindow {
+    id: window
+    visible: false
+    title: "Typing"
+    color: Color.menu.background
+    implicitWidth: metrics.advanceWidth("x") * 64 + root.windowPadding * 2
+    implicitHeight: root.lineAdvance * 2 + metrics.height + root.windowPadding * 2
 
-    Rectangle {
-      anchors.fill: parent
-      color: Color.menu.scrim
-    }
-
-    MouseArea {
-      anchors.fill: parent
-      onClicked: root.dismiss()
+    // Closed by the compositor (SUPER W): tell the host so `toggle` stays in sync.
+    onVisibleChanged: {
+      if (!visible && !root.closingFromHost) {
+        root.opened = false
+        root.dismiss()
+      }
     }
 
     Item {
@@ -271,54 +257,42 @@ Item {
       }
     }
 
-    Rectangle {
-      id: card
+    Item {
+      id: textArea
       anchors.centerIn: parent
-      width: Math.min(panel.width - Style.gapsOut * 2,
-                      metrics.advanceWidth("x") * 64 + root.cardPadding * 2)
-      height: root.lineAdvance * 2 + metrics.height + root.cardPadding * 2
-      radius: Style.cornerRadius
-      color: Color.menu.background
-      border.width: Math.max(2, Style.space(2))
-      border.color: Color.accent
-
-      // Swallow clicks so only the scrim dismisses.
-      MouseArea { anchors.fill: parent; onClicked: {} }
+      width: Math.max(0, Math.min(window.width - root.windowPadding * 2,
+                                  metrics.advanceWidth("x") * 64))
+      height: root.lineAdvance * 2 + metrics.height
+      clip: true
+      onWidthChanged: {
+        root.relayout()
+        root.ensureLines()
+        root.rev++
+      }
 
       Item {
-        id: textArea
-        anchors.fill: parent
-        anchors.margins: root.cardPadding
-        onWidthChanged: {
-          root.relayout()
-          root.ensureLines()
-          root.rev++
-        }
+        id: linesBlock
+        width: parent.width
+        height: parent.height
+        // At session start the previous-line row is empty, which leaves the
+        // two visible lines bottom-heavy; shift up half a row to keep the
+        // block optically centered until real scrolling starts.
+        y: root.currentLine === 0 ? -root.lineAdvance / 2 : 0
+        Behavior on y { NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
 
-        Item {
-          id: linesBlock
-          width: parent.width
-          height: parent.height
-          // At session start the previous-line row is empty, which leaves the
-          // two visible lines bottom-heavy; shift up half a row to keep the
-          // block optically centered until real scrolling starts.
-          y: root.currentLine === 0 ? -root.lineAdvance / 2 : 0
-          Behavior on y { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-          Repeater {
-            model: 3
-            Text {
-              required property int index
-              y: index * root.lineAdvance
-              anchors.horizontalCenter: parent.horizontalCenter
-              textFormat: Text.RichText
-              font.family: Style.font.family
-              font.pixelSize: root.textSize
-              opacity: index === 0 ? 0.55 : 1
-              text: {
-                root.rev
-                return root.lineHtml(root.currentLine - 1 + index)
-              }
+        Repeater {
+          model: 3
+          Text {
+            required property int index
+            y: index * root.lineAdvance
+            anchors.horizontalCenter: parent.horizontalCenter
+            textFormat: Text.RichText
+            font.family: Style.font.family
+            font.pixelSize: root.textSize
+            opacity: index === 0 ? 0.55 : 1
+            text: {
+              root.rev
+              return root.lineHtml(root.currentLine - 1 + index)
             }
           }
         }
