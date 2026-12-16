@@ -1,16 +1,18 @@
 # Typing — zen typing practice for Omarchy
 
-A typing practice overlay for the [Omarchy](https://omarchy.org) shell,
+A typing practice window for the [Omarchy](https://omarchy.org) shell,
 in the spirit of monkeytype's stripped-down look: an endless stream of
-random words on a centered, theme-colored card. No timer, no WPM, no
-stats — Esc and it's gone.
+random words in a theme-colored window. No timer, no WPM, no stats —
+Esc and it's gone.
 
 ![Preview](preview.png)
 
-Colors and font come from the shell's theme singletons, so the overlay
+Colors and font come from the shell's theme singletons, so the window
 always matches your active Omarchy theme — including live theme
-switches. The card opens on the monitor Hyprland has focused at summon
-time.
+switches. It is a regular window (class `org.quickshell`, title
+`Typing`): Hyprland tiles it on the focused workspace next to your other
+windows, and `SUPER W` closes it like any other. To float it instead,
+add a window rule matching that class and title.
 
 ## Install
 
@@ -66,7 +68,7 @@ frequency order preserved.
 ## Development note
 
 The shell's hot reload updates the plugin registry on save, but does
-**not** remount the already-mounted `keepLoaded` overlay instance — it
+**not** remount the already-mounted `keepLoaded` instance — it
 keeps running the old code. After editing `Typing.qml`, apply with:
 
 ```bash
