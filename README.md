@@ -2,15 +2,16 @@
 
 A typing practice overlay for the [Omarchy](https://omarchy.org) shell,
 in the spirit of monkeytype's stripped-down look: an endless stream of
-random words on a centered, theme-colored card. No timer, no WPM, no
+random words in a theme-colored window. No timer, no WPM, no
 stats — Esc and it's gone.
 
 ![Preview](preview.png)
 
 Colors and font come from the shell's theme singletons, so the overlay
 always matches your active Omarchy theme — including live theme
-switches. The card opens on the monitor Hyprland has focused at summon
-time.
+switches. It opens as a regular window (class `org.quickshell`, title
+`Typing`) that Hyprland tiles on the focused workspace like any other;
+add a window rule if you'd rather have it float.
 
 ## Install
 
@@ -51,7 +52,7 @@ Then delete the Hyprland binding if you added one.
 | Backspace      | erase within the current word                 |
 | Ctrl+Backspace | erase the whole current word                  |
 | Tab            | restart with a fresh stream                   |
-| Esc            | close                                         |
+| Esc / SUPER+W  | close                                         |
 
 ## License and dependencies
 

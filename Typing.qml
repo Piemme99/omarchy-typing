@@ -1,7 +1,5 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
-import Quickshell.Hyprland
 import QtQuick
 import qs.Commons
 
@@ -37,25 +35,11 @@ Item {
   readonly property real lineAdvance: metrics.height * 1.7
   readonly property int cardPadding: Style.space(48)
 
-  // The output the card should appear on: whatever Hyprland has focused at
-  // summon time. Null falls back to Quickshell's default screen.
-  property var targetScreen: null
-
-  function focusedScreen() {
-    var monitor = Hyprland.focusedMonitor
-    var name = monitor ? String(monitor.name || "") : ""
-    var screens = Quickshell.screens
-    for (var i = 0; i < screens.length; i++)
-      if (String(screens[i].name) === name) return screens[i]
-    return screens.length > 0 ? screens[0] : null
-  }
-
   function open(payloadJson) {
     var payload = {}
     try { payload = JSON.parse(payloadJson || "{}") || {} } catch (e) {}
     var size = Number(payload.poolSize)
     root.poolSize = (isFinite(size) && size >= 10) ? Math.round(size) : 1000
-    root.targetScreen = root.focusedScreen()
     root.resetSession()
     root.opened = true
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
@@ -214,25 +198,21 @@ Item {
     font.pixelSize: root.textSize
   }
 
-  PanelWindow {
+  // A regular xdg toplevel (class org.quickshell): Hyprland tiles it like any
+  // other window, on the focused workspace.
+  FloatingWindow {
     id: panel
     visible: root.opened
-    screen: root.targetScreen
-    anchors { top: true; bottom: true; left: true; right: true }
-    color: "transparent"
-    WlrLayershell.namespace: "omarchy-typing"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    exclusionMode: ExclusionMode.Ignore
+    title: "Typing"
+    color: Color.menu.background
+    implicitWidth: Math.round(metrics.advanceWidth("x") * 64 + root.cardPadding * 2)
+    implicitHeight: Math.round(root.lineAdvance * 2 + metrics.height + root.cardPadding * 2)
 
-    Rectangle {
-      anchors.fill: parent
-      color: Color.menu.scrim
-    }
-
-    MouseArea {
-      anchors.fill: parent
-      onClicked: root.dismiss()
+    // Closed by the compositor (SUPER+W…): tell the host so the next summon
+    // reopens it instead of toggling a ghost state.
+    // Quickshell leaves `visible` true in that case and only emits closed().
+    onClosed: {
+      if (root.opened) root.dismiss()
     }
 
     Item {
@@ -271,19 +251,11 @@ Item {
       }
     }
 
-    Rectangle {
+    Item {
       id: card
       anchors.centerIn: parent
-      width: Math.min(panel.width - Style.gapsOut * 2,
-                      metrics.advanceWidth("x") * 64 + root.cardPadding * 2)
+      width: Math.min(panel.width, metrics.advanceWidth("x") * 64 + root.cardPadding * 2)
       height: root.lineAdvance * 2 + metrics.height + root.cardPadding * 2
-      radius: Style.cornerRadius
-      color: Color.menu.background
-      border.width: Math.max(2, Style.space(2))
-      border.color: Color.accent
-
-      // Swallow clicks so only the scrim dismisses.
-      MouseArea { anchors.fill: parent; onClicked: {} }
 
       Item {
         id: textArea
