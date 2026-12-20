@@ -136,6 +136,19 @@ Item {
     root.rev++
   }
 
+  // Backspace on an empty word steps back into the previous one, restoring
+  // what was typed there so it can be fixed. Limited to what trimScrolled
+  // kept (the previous line onward).
+  function retreatWord(clear) {
+    if (root.currentWord === 0) return
+    root.stream[root.currentWord].typed = ""
+    root.currentWord--
+    root.typedCurrent = clear ? "" : root.stream[root.currentWord].typed
+    root.stream[root.currentWord].typed = ""
+    root.currentLine = root.lineForWord(root.currentWord)
+    root.rev++
+  }
+
   function escapeHtml(s) {
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   }
@@ -234,7 +247,9 @@ Item {
         }
         if (root.stream.length === 0 || root.currentWord >= root.stream.length) return
         if (event.key === Qt.Key_Backspace) {
-          if (event.modifiers & Qt.ControlModifier) root.typedCurrent = ""
+          if (root.typedCurrent.length === 0)
+            root.retreatWord(event.modifiers & Qt.ControlModifier)
+          else if (event.modifiers & Qt.ControlModifier) root.typedCurrent = ""
           else if (root.typedCurrent.length > 0)
             root.typedCurrent = root.typedCurrent.slice(0, -1)
           event.accepted = true

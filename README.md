@@ -49,8 +49,8 @@ Then delete the Hyprland binding if you added one.
 |----------------|-----------------------------------------------|
 | any letter     | type; correct = foreground, wrong = red       |
 | Space          | next word (always advances, even incomplete)  |
-| Backspace      | erase within the current word                 |
-| Ctrl+Backspace | erase the whole current word                  |
+| Backspace      | erase; on an empty word, go back to the previous one |
+| Ctrl+Backspace | erase the whole word (previous one if empty)  |
 | Tab            | restart with a fresh stream                   |
 | Esc / SUPER+W  | close                                         |
 
